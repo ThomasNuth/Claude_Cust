@@ -1,0 +1,21 @@
+{
+  "name": "slack-status-app",
+  "version": "1.0.0",
+  "description": "A Slack app to update your status with slash commands and presets",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "node --watch src/app.js"
+  },
+  "keywords": [
+    "slack",
+    "status",
+    "bot"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@slack/bolt": "^4.6.0",
+    "dotenv": "^17.3.1"
+  }
+}
