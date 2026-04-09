@@ -1,0 +1,19 @@
+[Unit]
+Description=Kalshi Trading Bot
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/kalshi-bot
+Environment="KALSHI_KEY_ID=YOUR_KEY_ID_HERE"
+Environment="POLL_INTERVAL=60"
+Environment="BOT_PORT=8765"
+ExecStart=/opt/kalshi-bot/venv/bin/python bot.py
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

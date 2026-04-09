@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalshi Trading Desk</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px}
+body{background:#080b10;color:#dce3f0;font-family:'Space Grotesk',sans-serif;min-height:100vh}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:#0d1017}::-webkit-scrollbar-thumb{background:#252e42;border-radius:3px}
+:root{
+  --bg0:#080b10;--bg1:#0d1017;--bg2:#121820;--bg3:#1a2030;--bg4:#222b3a;
+  --border:#ffffff0c;--border2:#ffffff16;
+  --text:#dce3f0;--muted:#4e607e;--dim:#7a8faa;
+  --sb:#00ff88;--buy:#4ade80;--hold:#fbbf24;--sell:#f87171;--acc:#38bdf8;
+  --mono:'IBM Plex Mono',monospace;--r:8px;--r2:12px;
+}
+.app{display:grid;grid-template-rows:52px auto 1fr;min-height:100vh}
+/* ── TOPBAR ── */
+.topbar{background:var(--bg1);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:16px;position:sticky;top:0;z-index:200}
+.logo{font-size:14px;font-weight:700;color:var(--sb);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.pulse{width:8px;height:8px;background:var(--sb);border-radius:50%;box-shadow:0 0 6px var(--sb);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.75)}}
+.tabs{display:flex;gap:2px;flex:1;overflow-x:auto}.tabs::-webkit-scrollbar{height:0}
+.tab{padding:6px 14px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;color:var(--muted);border:none;background:transparent;transition:all .12s;font-family:'Space Grotesk',sans-serif;white-space:nowrap}
+.tab:hover{color:var(--text);background:var(--bg3)}.tab.active{color:#fff;background:var(--bg3);border:1px solid var(--border2)}
+.topbar-r{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.cash-pill{background:rgba(0,255,136,.07);border:1px solid rgba(0,255,136,.18);border-radius:16px;padding:4px 14px;font-family:var(--mono);font-size:12px;color:var(--sb)}
+.status-badge{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);padding:4px 10px;background:var(--bg3);border-radius:16px;border:1px solid var(--border)}
+.s-dot{width:6px;height:6px;border-radius:50%}
+.icon-btn{background:transparent;border:1px solid var(--border2);color:var(--muted);border-radius:6px;padding:5px 10px;cursor:pointer;font-size:12px;transition:all .12s;font-family:'Space Grotesk',sans-serif}
+.icon-btn:hover{color:var(--text)}
+/* ── BOT STATUS BAR ── */
+.bot-bar{padding:6px 20px;display:flex;align-items:center;gap:12px;font-size:11px;border-bottom:1px solid var(--border)}
+.bot-bar.live{background:rgba(0,255,136,.04);color:var(--sb)}
+.bot-bar.idle{background:rgba(56,189,248,.03);color:var(--acc)}
+.bot-bar.error{background:rgba(248,113,113,.04);color:var(--sell)}
+.bot-bar.no-bot{background:rgba(251,191,36,.04);color:var(--hold)}
+/* ── MAIN ── */
+.main{padding:18px 20px;overflow-y:auto}.panel{display:none}.panel.active{display:block}
+/* ── SUMMARY ── */
+.summary{background:var(--bg1);border:1px solid var(--border);border-radius:var(--r2);padding:14px 18px;margin-bottom:18px}
+.sum-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sum-title{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sum-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.sum-pills{display:flex;gap:7px;flex-wrap:wrap}
+.spill{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:16px;font-size:11px;font-weight:700;border:1px solid}
+.spill.sb{background:rgba(0,255,136,.07);border-color:rgba(0,255,136,.2);color:var(--sb)}
+.spill.b{background:rgba(74,222,128,.06);border-color:rgba(74,222,128,.18);color:var(--buy)}
+.spill.h{background:rgba(251,191,36,.05);border-color:rgba(251,191,36,.16);color:var(--hold)}
+.sdot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.top-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:9px;margin-top:2px}
+.tc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:11px 13px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:border-color .12s}
+.tc:hover{border-color:var(--border2)}.tc.sb{border-left:2px solid var(--sb)}.tc.b{border-left:2px solid var(--buy)}
+.tc-name{font-size:12px;font-weight:600}.tc-meta{font-size:10px;color:var(--muted)}
+/* ── STATS ── */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px}
+.card-title{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.stat-n{font-family:var(--mono);font-size:20px;font-weight:500}.stat-s{font-size:11px;color:var(--muted);margin-top:3px}
+/* ── MACRO ── */
+.mstrip{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
+.mp{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:7px 12px}
+.mp-l{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mp-v{font-family:var(--mono);font-size:13px;font-weight:500;margin-top:2px}
+/* ── SEC ── */
+.sec{display:flex;align-items:center;gap:9px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:20px 0 10px}
+.sec::after{content:'';flex:1;height:1px;background:var(--border)}
+/* ── FILTER ── */
+.ftabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}
+.ftab{padding:4px 12px;border-radius:14px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--border2);background:transparent;color:var(--muted);transition:all .12s;font-family:'Space Grotesk',sans-serif}
+.ftab:hover{color:var(--text)}.ftab.active{background:var(--bg3);color:var(--text)}
+/* ── TABLE ── */
+.tw{overflow-x:auto;border-radius:var(--r);border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:8px 12px;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);background:var(--bg1);border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+tr:last-child td{border-bottom:none}tr:hover td{background:rgba(255,255,255,.012)}.num{font-family:var(--mono)}
+/* ── RATINGS ── */
+.rt{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:5px;font-size:10px;font-weight:700;letter-spacing:.04em;white-space:nowrap}
+.r-sb{background:rgba(0,255,136,.1);color:var(--sb);border:1px solid rgba(0,255,136,.22)}
+.r-b{background:rgba(74,222,128,.08);color:var(--buy);border:1px solid rgba(74,222,128,.18)}
+.r-h{background:rgba(251,191,36,.06);color:var(--hold);border:1px solid rgba(251,191,36,.16)}
+/* ── CONF BAR ── */
+.cb{display:flex;align-items:center;gap:7px}.cb-track{height:4px;border-radius:2px;background:var(--bg4);flex:1;min-width:50px;overflow:hidden}.cb-fill{height:100%;border-radius:2px}.cb-val{font-family:var(--mono);font-size:11px;min-width:30px;text-align:right}
+/* ── TARGETS ── */
+.targets{display:flex;flex-direction:column;gap:2px}
+.tgt{font-family:var(--mono);font-size:11px;display:flex;gap:5px;align-items:center}
+.tgt-l{color:var(--muted);font-size:9px;text-transform:uppercase;min-width:20px}
+/* ── BTNS ── */
+.act-btns{display:flex;gap:5px;align-items:center}
+.info-btn{width:19px;height:19px;border-radius:50%;background:var(--bg4);border:1px solid var(--border2);color:var(--muted);font-size:10px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .12s}
+.info-btn:hover{color:var(--text);border-color:var(--acc)}
+.arm-btn{padding:4px 10px;border-radius:5px;font-size:10px;font-weight:700;cursor:pointer;border:none;font-family:'Space Grotesk',sans-serif;transition:all .15s;white-space:nowrap}
+.arm-btn.idle{background:rgba(255,255,255,.04);color:var(--muted);border:1px solid var(--border2)}.arm-btn.idle:hover{color:var(--text)}
+.arm-btn.armed{background:rgba(251,191,36,.1);color:var(--hold);border:1px solid rgba(251,191,36,.25)}
+.arm-btn.live{background:rgba(0,255,136,.12);color:var(--sb);border:1px solid rgba(0,255,136,.25);animation:blink 1.5s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.6}}
+/* ── MODALS ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:500;display:none;align-items:center;justify-content:center;padding:20px}
+.overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r2);padding:22px;max-width:580px;width:100%;max-height:88vh;overflow-y:auto;position:relative}
+.modal-x{position:absolute;top:12px;right:12px;background:var(--bg4);border:1px solid var(--border2);color:var(--muted);border-radius:5px;padding:3px 9px;cursor:pointer;font-size:12px}
+.modal h2{font-size:15px;font-weight:600;margin-bottom:12px}.modal h3{font-size:12px;font-weight:600;color:var(--acc);margin:12px 0 5px}
+.modal p{font-size:12px;color:var(--dim);line-height:1.7;margin-bottom:6px}
+.math-box{background:var(--bg1);border:1px solid var(--border);border-radius:7px;padding:11px;font-family:var(--mono);font-size:11px;color:var(--acc);line-height:1.9;margin:7px 0;white-space:pre-wrap}
+.factor-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px}.factor-row:last-child{border-bottom:none}
+.cr{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px}.cr:last-child{border-bottom:none;font-weight:600;font-size:13px;padding-top:10px}
+/* ── FORMS ── */
+.form-row{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.form-label{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.finput,.fselect{background:var(--bg3);border:1px solid var(--border2);border-radius:7px;padding:8px 11px;color:var(--text);font-family:var(--mono);font-size:12px;width:100%;transition:border-color .12s}
+.finput:focus,.fselect:focus{outline:none;border-color:var(--acc)}.fselect option{background:var(--bg2)}
+.btn{border-radius:7px;padding:9px 16px;font-size:12px;font-weight:700;cursor:pointer;border:none;font-family:'Space Grotesk',sans-serif;transition:all .12s}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn-g{background:rgba(0,255,136,.1);color:var(--sb);border:1px solid rgba(0,255,136,.22)}.btn-g:hover:not(:disabled){background:rgba(0,255,136,.18)}
+.btn-r{background:rgba(248,113,113,.08);color:var(--sell);border:1px solid rgba(248,113,113,.22)}.btn-r:hover:not(:disabled){background:rgba(248,113,113,.15)}
+.btn-ghost{background:rgba(255,255,255,.04);color:var(--text);border:1px solid var(--border2)}.btn-ghost:hover:not(:disabled){background:rgba(255,255,255,.07)}
+.btn-block{width:100%}.btn2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+/* ── ALERTS ── */
+.alert{border-radius:7px;padding:9px 13px;font-size:11px;line-height:1.6;margin:7px 0}
+.aw{background:rgba(251,191,36,.05);border:1px solid rgba(251,191,36,.18);color:var(--hold)}
+.ai{background:rgba(56,189,248,.05);border:1px solid rgba(56,189,248,.15);color:var(--acc)}
+.ag{background:rgba(0,255,136,.05);border:1px solid rgba(0,255,136,.18);color:var(--sb)}
+.ar{background:rgba(248,113,113,.05);border:1px solid rgba(248,113,113,.18);color:var(--sell)}
+/* ── LOG ── */
+.log-box{background:var(--bg1);border:1px solid var(--border);border-radius:7px;padding:9px 11px;font-family:var(--mono);font-size:10px;max-height:340px;overflow-y:auto;line-height:1.8}
+.log-info{color:var(--dim)}.log-warning{color:var(--hold)}.log-error{color:var(--sell)}
+/* ── WIZARD ── */
+.wizard-step{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:18px;margin-bottom:12px}
+.wizard-step h3{font-size:13px;font-weight:600;margin-bottom:8px}
+.wizard-step p{font-size:12px;color:var(--dim);line-height:1.7;margin-bottom:10px}
+.rule-item{display:flex;gap:9px;font-size:12px;padding:8px 11px;background:var(--bg3);border-radius:7px;margin-bottom:7px}
+/* ── MISC ── */
+.empty{text-align:center;padding:32px;color:var(--muted);font-size:12px}
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid var(--border2);border-top-color:var(--sb);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+#toast{position:fixed;bottom:18px;right:18px;background:var(--bg2);border:1px solid var(--border2);border-radius:9px;padding:10px 16px;font-size:12px;z-index:999;transform:translateY(44px);opacity:0;transition:all .25s;max-width:300px;pointer-events:none}
+#toast.show{transform:translateY(0);opacity:1}
+.bot-connect-banner{background:var(--bg2);border:1px solid rgba(251,191,36,.3);border-radius:var(--r2);padding:18px;margin-bottom:18px}
+@media(max-width:900px){.g4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.g4{grid-template-columns:1fr}.main{padding:12px}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo"><div class="pulse"></div>KALSHI DESK</div>
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('dashboard',this)">Dashboard</button>
+    <button class="tab" onclick="showTab('crypto',this)">Crypto</button>
+    <button class="tab" onclick="showTab('forex',this)">Forex</button>
+    <button class="tab" onclick="showTab('commodities',this)">Commodities</button>
+    <button class="tab" onclick="showTab('sports',this)">Sports</button>
+    <button class="tab" onclick="showTab('stocks',this)">Stocks</button>
+    <button class="tab" onclick="showTab('positions',this)">Positions</button>
+    <button class="tab" onclick="showTab('orders',this)">Orders</button>
+    <button class="tab" onclick="showTab('log',this)">📋 Bot Log</button>
+    <button class="tab" onclick="showTab('setup',this)">⚙ Setup</button>
+  </div>
+  <div class="topbar-r">
+    <div class="status-badge"><div class="s-dot" id="bot-dot" style="background:#fbbf24"></div><span id="bot-stat">Connecting…</span></div>
+    <div class="cash-pill" id="top-cash">$—</div>
+    <button class="icon-btn" onclick="refreshAll()">↻</button>
+  </div>
+</div>
+
+<!-- BOT STATUS BAR -->
+<div class="bot-bar no-bot" id="bot-bar">
+  <span id="bot-bar-txt">⚠ Bot not connected — open ⚙ Setup and enter your bot URL</span>
+</div>
+
+<div class="main">
+
+<!-- DASHBOARD -->
+<div class="panel active" id="panel-dashboard">
+  <div id="bot-connect-prompt" style="display:none">
+    <div class="bot-connect-banner">
+      <div style="font-size:13px;font-weight:600;margin-bottom:6px">🤖 Connect Your Trading Bot</div>
+      <div style="font-size:12px;color:var(--dim);line-height:1.7;margin-bottom:12px">The bot runs 24/7 on your server or cloud VM — it handles all order execution, auto-sell monitoring, and take-profit/stop-loss logic even when your browser is closed.</div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <input class="finput" id="quick-bot-url" placeholder="http://your-server:8765" style="max-width:300px" />
+        <button class="btn btn-g" onclick="saveBotUrl()">Connect Bot</button>
+        <button class="btn btn-ghost" onclick="showTab('setup',document.querySelectorAll('.tab')[9])">Full Setup →</button>
+      </div>
+    </div>
+  </div>
+  <div class="summary">
+    <div class="sum-top">
+      <div><div class="sum-title">Signal Summary — All Markets</div><div class="sum-sub" id="sum-sub">Loading…</div></div>
+      <div class="sum-pills">
+        <div class="spill sb"><div class="sdot"></div><span id="c-sb">0</span> Strong Buy</div>
+        <div class="spill b"><div class="sdot"></div><span id="c-b">0</span> Buy</div>
+        <div class="spill h"><div class="sdot"></div><span id="c-h">0</span> Hold</div>
+      </div>
+    </div>
+    <div class="top-cards" id="top-cards"><div class="empty" style="padding:10px;grid-column:1/-1"><span class="spinner"></span></div></div>
+  </div>
+  <div class="g4">
+    <div class="card"><div class="card-title">Cash</div><div class="stat-n" style="color:var(--sb)" id="d-cash">—</div><div class="stat-s">Available balance</div></div>
+    <div class="card"><div class="card-title">Bot Status</div><div class="stat-n" style="color:var(--acc)" id="d-bot-status">—</div><div class="stat-s">Server-side process</div></div>
+    <div class="card"><div class="card-title">Active Trades</div><div class="stat-n" style="color:var(--hold)" id="d-active">0</div><div class="stat-s">Bot monitoring 24/7</div></div>
+    <div class="card"><div class="card-title">Last Poll</div><div class="stat-n" style="font-size:13px" id="d-poll">—</div><div class="stat-s">Bot check-in</div></div>
+  </div>
+  <div class="sec"><span>🌍</span>Macro — Live</div>
+  <div class="mstrip">
+    <div class="mp"><div class="mp-l">BTC</div><div class="mp-v" style="color:var(--buy)" id="m-btc">Loading…</div></div>
+    <div class="mp"><div class="mp-l">ETH</div><div class="mp-v" style="color:var(--hold)" id="m-eth">Loading…</div></div>
+    <div class="mp"><div class="mp-l">SOL</div><div class="mp-v" id="m-sol">Loading…</div></div>
+    <div class="mp"><div class="mp-l">Fear &amp; Greed</div><div class="mp-v" id="m-fg">Loading…</div></div>
+    <div class="mp"><div class="mp-l">Next FOMC</div><div class="mp-v">Apr 28–29</div></div>
+    <div class="mp"><div class="mp-l">Fed Rate</div><div class="mp-v">3.50–3.75%</div></div>
+    <div class="mp"><div class="mp-l">Oil</div><div class="mp-v" style="color:var(--hold)">~$91/bbl</div></div>
+    <div class="mp"><div class="mp-l">DXY</div><div class="mp-v">~102.4</div></div>
+  </div>
+  <div class="alert aw">⚠ FOMC Apr 28–29 (19 days) — avoid rate contracts (Rule 8). BTC fading from ceasefire bounce. Never reload a losing trade (Rule 7).</div>
+  <div class="sec"><span>🎯</span>All Strong Buy + Buy Signals</div>
+  <div id="dash-table"><div class="empty"><span class="spinner"></span></div></div>
+</div>
+
+<!-- MARKET PANELS -->
+<div class="panel" id="panel-crypto">
+  <div class="ftabs"><button class="ftab active" onclick="filter('crypto','all',this)">All</button><button class="ftab" onclick="filter('crypto','STRONG BUY',this)">Strong Buy</button><button class="ftab" onclick="filter('crypto','BUY',this)">Buy</button></div>
+  <div class="sec"><span>₿</span>Crypto Prediction Markets</div><div id="crypto-table"></div>
+</div>
+<div class="panel" id="panel-forex">
+  <div class="ftabs"><button class="ftab active" onclick="filter('forex','all',this)">All</button><button class="ftab" onclick="filter('forex','STRONG BUY',this)">Strong Buy</button><button class="ftab" onclick="filter('forex','BUY',this)">Buy</button></div>
+  <div class="sec"><span>💱</span>Forex &amp; Currency</div><div id="forex-table"></div>
+</div>
+<div class="panel" id="panel-commodities">
+  <div class="ftabs"><button class="ftab active" onclick="filter('commodities','all',this)">All</button><button class="ftab" onclick="filter('commodities','STRONG BUY',this)">Strong Buy</button><button class="ftab" onclick="filter('commodities','BUY',this)">Buy</button></div>
+  <div class="sec"><span>🛢</span>Commodities</div><div id="commodities-table"></div>
+</div>
+<div class="panel" id="panel-sports">
+  <div class="ftabs"><button class="ftab active" onclick="filter('sports','all',this)">All</button><button class="ftab" onclick="filter('sports','STRONG BUY',this)">Strong Buy</button><button class="ftab" onclick="filter('sports','BUY',this)">Buy</button></div>
+  <div class="sec"><span>🏆</span>Sports Prediction Markets</div><div id="sports-table"></div>
+</div>
+<div class="panel" id="panel-stocks">
+  <div class="ftabs"><button class="ftab active" onclick="filter('stocks','all',this)">All</button><button class="ftab" onclick="filter('stocks','STRONG BUY',this)">Strong Buy</button><button class="ftab" onclick="filter('stocks','BUY',this)">Buy</button></div>
+  <div class="sec"><span>📈</span>Stocks</div><div id="stocks-table"></div>
+</div>
+
+<!-- POSITIONS -->
+<div class="panel" id="panel-positions">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div style="font-size:12px;color:var(--muted)">Positions managed by bot — auto-sell targets shown inline</div>
+    <button class="icon-btn" onclick="loadPositions()">↻ Refresh</button>
+  </div>
+  <div class="tw" id="pos-wrap"><div class="empty"><span class="spinner"></span></div></div>
+</div>
+
+<!-- ORDERS -->
+<div class="panel" id="panel-orders">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div style="font-size:12px;color:var(--muted)">Open orders — cancel sends request to bot</div>
+    <button class="icon-btn" onclick="loadOrders()">↻ Refresh</button>
+  </div>
+  <div class="tw" id="ord-wrap"><div class="empty"><span class="spinner"></span></div></div>
+</div>
+
+<!-- BOT LOG -->
+<div class="panel" id="panel-log">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div style="font-size:12px;color:var(--muted)">Real-time bot activity log — all orders, auto-sells, errors</div>
+    <button class="icon-btn" onclick="loadLog()">↻ Refresh</button>
+  </div>
+  <div class="log-box" id="log-box"><div class="empty"><span class="spinner"></span></div></div>
+</div>
+
+<!-- SETUP -->
+<div class="panel" id="panel-setup">
+  <div class="wizard-step">
+    <h3>Step 1 — Deploy the Bot</h3>
+    <p>The bot is a Python server that runs on your machine or cloud 24/7. Choose one:</p>
+    <div class="math-box"># Option A: Local (Mac/Linux/Windows WSL)
+cd kalshi-bot/bot
+pip install -r requirements.txt
+KALSHI_KEY_ID=your_key_here python bot.py
+# Bot runs at http://localhost:8765
+
+# Option B: Docker (local or any cloud)
+cd kalshi-bot
+KALSHI_KEY_ID=your_key_here docker-compose up -d
+# Bot runs at http://localhost:8765
+
+# Option C: Cloud VM (DigitalOcean / AWS / Hetzner)
+# Upload bot/ folder, then:
+sudo cp kalshi-bot.service /etc/systemd/system/
+sudo systemctl enable kalshi-bot
+sudo systemctl start kalshi-bot
+# Replace YOUR_KEY_ID_HERE in the .service file first</div>
+    <div class="alert ai">💡 Cheapest cloud option: Hetzner CX11 (~$4/month) or DigitalOcean Basic Droplet ($6/month). The bot uses almost no CPU or memory.</div>
+  </div>
+
+  <div class="wizard-step">
+    <h3>Step 2 — Connect Dashboard to Bot</h3>
+    <p>Enter the URL where your bot is running. If local: <code style="color:var(--acc)">http://localhost:8765</code>. If cloud: your server IP/domain.</p>
+    <div class="form-row"><div class="form-label">Bot URL</div><input class="finput" id="s-bot-url" placeholder="http://localhost:8765 or http://your-server-ip:8765" /></div>
+    <button class="btn btn-g" onclick="saveBotUrl()">Save &amp; Test Connection</button>
+    <div id="bot-conn-status" style="margin-top:8px"></div>
+  </div>
+
+  <div class="wizard-step">
+    <h3>Step 3 — Set Kalshi API Key on Bot</h3>
+    <p>Send your Kalshi Key ID to the bot (it stores it server-side, not in your browser). Get your key at <a href="https://kalshi.com/profile/api-keys" target="_blank" style="color:var(--acc)">kalshi.com/profile/api-keys</a>.</p>
+    <div class="form-row"><div class="form-label">Kalshi Key ID</div><input class="finput" id="s-keyid" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" /></div>
+    <button class="btn btn-g" onclick="sendKeyToBot()">Send Key to Bot</button>
+    <div id="key-status" style="margin-top:8px"></div>
+  </div>
+
+  <div class="wizard-step">
+    <h3>Your 8 Trading Rules (enforced by bot)</h3>
+    <div class="rule-item"><span style="color:var(--sb);font-family:var(--mono);font-weight:600">1</span>Weekly contracts ONLY — never play daily contracts.</div>
+    <div class="rule-item"><span style="color:var(--sb);font-family:var(--mono);font-weight:600">2</span>Trap low, sell the reprice — limit orders below market, sell on bounce.</div>
+    <div class="rule-item"><span style="color:var(--sb);font-family:var(--mono);font-weight:600">3</span><span style="color:var(--sb)">80%+ ROI minimum</span> — never buy ITM above 70¢.</div>
+    <div class="rule-item"><span style="color:var(--sb);font-family:var(--mono);font-weight:600">4</span>YES = Long (price above strike). NO = Short (price below strike).</div>
+    <div class="rule-item"><span style="color:var(--sb);font-family:var(--mono);font-weight:600">5</span>Ping-Pong: At HIGHS buy NO. At LOWS buy YES. Never both at same level.</div>
+    <div class="rule-item"><span style="color:var(--sb);font-family:var(--mono);font-weight:600">6</span>Max 100 contracts per order. Scale via multiple orders.</div>
+    <div class="rule-item"><span style="color:var(--sb);font-family:var(--mono);font-weight:600">7</span><span style="color:var(--sell)">NEVER reload a losing trade.</span></div>
+    <div class="rule-item"><span style="color:var(--sb);font-family:var(--mono);font-weight:600">8</span>Check FOMC, CPI, geopolitics before every entry.</div>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- INFO MODAL -->
+<div class="overlay" id="info-modal" onclick="closeModal('info-modal',event)">
+  <div class="modal"><button class="modal-x" onclick="closeModal('info-modal')">✕</button><div id="info-content"></div></div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="overlay" id="confirm-modal" onclick="closeModal('confirm-modal',event)">
+  <div class="modal" style="max-width:440px">
+    <button class="modal-x" onclick="closeModal('confirm-modal')">✕</button>
+    <h2>Confirm — Send to Bot</h2>
+    <div id="confirm-content"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── CONFIG ─────────────────────────────────────────────────────────────────
+let BOT_URL = localStorage.getItem('bot_url') || '';
+const CG = 'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd';
+const FG = 'https://api.alternative.me/fng/?limit=1';
+
+// ── BOT STATE (from server) ────────────────────────────────────────────────
+let BOT_STATE = { armed: {}, active: {}, cash: 1000, bot_status: 'unknown', last_poll: null };
+
+// ── SIGNALS (mirrors bot.py) ───────────────────────────────────────────────
+const SIGNALS = [
+  {id:'btc-no-73k',  name:'BTC',     label:'BTC — NO $73K Weekly',      cat:'crypto',      emoji:'₿', side:'no', strike:'$73K', series:'KXBTCD',    kp:18,fv:8, edge:10,conf:87,rating:'STRONG BUY',pct:12,bl:15,tp:8, sl:28,
+   thesis:'BTC rejecting $72K. Ceasefire bounce fading. Large holder distribution. F&G at 14.',
+   math:'Buy Limit:   15¢\nFair Value:  8¢\nTake Profit: 8¢  (NO losing value → we collect $1)\nStop Loss:   28¢ (reverse — exit)\nROI at 15¢:  (100-15)/15 = 567%\nConf:        87%',
+   factors:[{n:'Macro downtrend',w:25,s:90},{n:'$72K rejection',w:25,s:88},{n:'Kalshi mispricing',w:20,s:80},{n:'Fear & Greed 14',w:15,s:85},{n:'Volume fade',w:15,s:90}]},
+  {id:'eth-yes-2100',name:'ETH',     label:'ETH — YES $2,100 Weekly',   cat:'crypto',      emoji:'Ξ', side:'yes',strike:'$2,100',series:'KXETHD',    kp:20,fv:42,edge:22,conf:79,rating:'STRONG BUY',pct:10,bl:18,tp:40,sl:10,
+   thesis:'ETH at extreme lows. On-chain buy-walls $1,882–$2,079. Strike ITM. Market underpricing.',
+   math:'Buy Limit:   18¢\nFair Value:  42¢\nTake Profit: 40¢  (122% ROI on entry)\nStop Loss:   10¢  (ETH broke below $2,100)\nROI at expiry: 456%',
+   factors:[{n:'On-chain accumulation',w:30,s:82},{n:'Strike ITM',w:25,s:95},{n:'Kalshi mispricing',w:25,s:88},{n:'Mean reversion',w:20,s:75}]},
+  {id:'sol-yes-80',  name:'SOL',     label:'SOL — YES $80 Weekly',      cat:'crypto',      emoji:'◎',side:'yes',strike:'$80',   series:'KXSOLD',    kp:22,fv:38,edge:16,conf:72,rating:'BUY',        pct:7, bl:18,tp:36,sl:10,
+   thesis:'SOL at $82.4 (-3.8%). Strike ITM. On-chain support $78–$80.',
+   math:'Buy Limit: 18¢\nFair Value: 38¢\nTake Profit: 36¢ (100% ROI)\nStop Loss: 10¢\nROI at expiry: 456%',
+   factors:[{n:'Strike ITM',w:35,s:88},{n:'Support level',w:30,s:72},{n:'Kalshi edge',w:35,s:75}]},
+  {id:'usd-jpy-150', name:'USD/JPY', label:'USD/JPY — YES ¥150 Weekly', cat:'forex',       emoji:'¥', side:'yes',strike:'¥150', series:'KXUSDJPY',  kp:15,fv:30,edge:15,conf:78,rating:'STRONG BUY',pct:9, bl:12,tp:28,sl:7,
+   thesis:'BOJ ultra-dovish. Carry trade intact. No BOJ intervention until 152+.',
+   math:'Buy Limit: 12¢\nFair Value: 30¢\nTake Profit: 28¢ (133% ROI)\nStop: 7¢\nROI at expiry: 733%',
+   factors:[{n:'BOJ divergence',w:35,s:85},{n:'Carry trade momentum',w:30,s:80},{n:'Kalshi edge',w:20,s:88},{n:'Geopolitical USD',w:15,s:70}]},
+  {id:'dxy-103',     name:'DXY',     label:'DXY — YES 103 Weekly',      cat:'forex',       emoji:'💵',side:'yes',strike:'103',  series:'KXDXY',     kp:25,fv:40,edge:15,conf:76,rating:'BUY',        pct:8, bl:20,tp:38,sl:12,
+   thesis:'Fed hold + oil inflation = USD bid. DXY needs +0.6% to clear 103.',
+   math:'Buy Limit: 20¢\nFair Value: 40¢\nTake Profit: 38¢ (90% ROI)\nStop: 12¢\nROI at expiry: 400%',
+   factors:[{n:'Fed rate hold',w:30,s:82},{n:'DXY breakout',w:25,s:74},{n:'Oil inflation',w:25,s:70},{n:'Edge',w:20,s:80}]},
+  {id:'eur-usd-below',name:'EUR/USD',label:'EUR/USD — Below 1.09 (NO)', cat:'forex',       emoji:'💶',side:'no', strike:'1.09', series:'KXEURUSD',  kp:35,fv:22,edge:9, conf:74,rating:'BUY',        pct:8, bl:30,tp:20,sl:45,
+   thesis:'DXY 102.4. Fed/ECB divergence. Oil shock USD safe-haven.',
+   math:'YES: 35¢ → NO: 65¢\nNO fair value: 74¢\nBuy limit: 30¢ (YES trap)\nTake profit: 20¢\nStop: 45¢',
+   factors:[{n:'DXY strength',w:30,s:78},{n:'Fed/ECB divergence',w:25,s:72},{n:'Oil shock USD',w:25,s:68},{n:'Edge',w:20,s:75}]},
+  {id:'oil-90',      name:'WTI Oil', label:'WTI Oil — YES $90 Weekly',  cat:'commodities', emoji:'🛢',side:'yes',strike:'$90',  series:'KXOIL',     kp:60,fv:72,edge:12,conf:80,rating:'STRONG BUY',pct:10,bl:50,tp:70,sl:38,
+   thesis:'WTI at $91, strike ITM. Ceasefire temporary. OPEC supply cuts intact.',
+   math:'Buy Limit: 50¢ (dip trap from 60¢)\nFair Value: 72¢\nTake Profit: 70¢ (40% ROI)\nStop: 38¢\nROI at expiry: 100%',
+   factors:[{n:'Strike ITM',w:30,s:91},{n:'Ceasefire fragility',w:25,s:78},{n:'OPEC discipline',w:25,s:75},{n:'Edge',w:20,s:80}]},
+  {id:'gold-3000',   name:'Gold',    label:'Gold — YES $3,000 Weekly',  cat:'commodities', emoji:'🥇',side:'yes',strike:'$3,000',series:'KXGOLD',   kp:30,fv:55,edge:25,conf:82,rating:'STRONG BUY',pct:11,bl:25,tp:52,sl:14,
+   thesis:'Gold ~$3,100, strike $100 ITM. Geopolitical safe-haven. FOMC hold.',
+   math:'Buy Limit: 25¢\nFair Value: 55¢\nTake Profit: 52¢ (108% ROI)\nStop: 14¢\nROI at expiry: 300%',
+   factors:[{n:'Strike deeply ITM',w:35,s:95},{n:'Geopolitical bid',w:25,s:84},{n:'Inflation',w:20,s:78},{n:'Edge +25¢',w:20,s:90}]},
+  {id:'natgas-220',  name:'Nat Gas', label:'Nat Gas — NO $2.20 Weekly', cat:'commodities', emoji:'🔥',side:'no', strike:'$2.20',series:'KXNATGAS', kp:40,fv:28,edge:12,conf:68,rating:'BUY',        pct:6, bl:35,tp:20,sl:52,
+   thesis:'Nat gas at $2.10. Seasonal demand decline. Storage above average.',
+   math:'YES: 40¢ → NO: 60¢\nNO fair value: 72¢\nBuy limit (YES): 35¢\nTake profit: 20¢\nStop: 52¢',
+   factors:[{n:'Seasonal demand',w:35,s:72},{n:'Price vs strike',w:30,s:65},{n:'Storage above avg',w:35,s:68}]},
+  {id:'nba-celtics', name:'NBA',     label:'Celtics — Win Series',      cat:'sports',      emoji:'🏀',side:'yes',strike:'Win',  series:'KXNBA',     kp:28,fv:64,edge:17,conf:75,rating:'STRONG BUY',pct:8, bl:24,tp:55,sl:14,
+   thesis:'Defending champs. Home court. Historical: def. champ wins 62%. Kalshi implies 28%.',
+   math:'Base rate: 64%\nBuy Limit: 24¢\nTake Profit: 55¢ (129% ROI)\nStop: 14¢\nROI at expiry: 317%',
+   factors:[{n:'Defending champion',w:30,s:80},{n:'Home court',w:25,s:75},{n:'Roster depth',w:25,s:72},{n:'Base rate 62%',w:20,s:80}]},
+  {id:'mlb-dodgers', name:'MLB',     label:'Dodgers — NL West Title',   cat:'sports',      emoji:'⚾',side:'yes',strike:'NL W', series:'KXMLB',     kp:35,fv:52,edge:17,conf:72,rating:'BUY',        pct:7, bl:30,tp:50,sl:18,
+   thesis:'Best rotation in NL. 538: 54% division. Strong lineup depth.',
+   math:'Buy Limit: 30¢\nFair Value: 52¢\nTake Profit: 50¢ (67% ROI)\nStop: 18¢\nROI at expiry: 233%',
+   factors:[{n:'Pitching depth',w:35,s:85},{n:'Lineup production',w:30,s:78},{n:'Division weakness',w:20,s:68},{n:'538 model',w:15,s:75}]},
+  {id:'nfl-qb-top3', name:'NFL',     label:'NFL Draft — QB Top 3',      cat:'sports',      emoji:'🏈',side:'yes',strike:'QB 3',series:'KXNFLDRAFT',kp:12,fv:22,edge:10,conf:65,rating:'BUY',        pct:5, bl:10,tp:20,sl:5,
+   thesis:'Base rate 68% when 2+ top QBs in class. Market implies only 12%.',
+   math:'Buy Limit: 10¢\nFair Value: 22¢\nTake Profit: 20¢ (100% ROI)\nStop: 5¢\nROI at expiry: 900%',
+   factors:[{n:'Base rate 68%',w:40,s:68},{n:'Draft class quality',w:40,s:75},{n:'Team needs',w:20,s:55}]},
+  {id:'golf-scheffler',name:'Golf',  label:'Masters — Scheffler Top 5', cat:'sports',      emoji:'⛳',side:'yes',strike:'Top 5',series:'KXMASTERS', kp:40,fv:55,edge:15,conf:70,rating:'BUY',        pct:6, bl:35,tp:52,sl:22,
+   thesis:'World #1. Top-5 at majors = 58%. Kalshi 40¢ is a bargain.',
+   math:'Buy Limit: 35¢\nFair Value: 55¢\nTake Profit: 52¢ (49% ROI)\nStop: 22¢\nROI at expiry: 186%',
+   factors:[{n:'World #1 advantage',w:35,s:75},{n:'Historical top-5',w:35,s:72},{n:'Course fit',w:30,s:65}]},
+  {id:'spy-500',     name:'SPY',     label:'SPY — YES $500 EOW',        cat:'stocks',      emoji:'📊',side:'yes',strike:'$500', series:'KXSPY',     kp:22,fv:38,edge:16,conf:73,rating:'BUY',        pct:8, bl:18,tp:36,sl:10,
+   thesis:'Strike 5% below current SPY. F&G at 14 = contrarian. Ceasefire removes tail risk.',
+   math:'Buy Limit: 18¢\nFair Value: 38¢\nTake Profit: 36¢ (100% ROI)\nStop: 10¢\nROI at expiry: 456%',
+   factors:[{n:'F&G contrarian',w:30,s:78},{n:'Strike below price',w:30,s:88},{n:'Ceasefire',w:20,s:68},{n:'Edge',w:20,s:80}]},
+  {id:'nvda-850',    name:'NVDA',    label:'NVDA — YES $850 EOW',       cat:'stocks',      emoji:'🖥',side:'yes',strike:'$850', series:'KXNVDA',    kp:30,fv:48,edge:18,conf:77,rating:'STRONG BUY',pct:9, bl:25,tp:46,sl:14,
+   thesis:'NVDA ~$900, strike 5.6% ITM. AI narrative intact. No earnings this week.',
+   math:'Buy Limit: 25¢\nFair Value: 48¢\nTake Profit: 46¢ (84% ROI)\nStop: 14¢\nROI at expiry: 300%',
+   factors:[{n:'Strike ITM',w:35,s:90},{n:'AI demand',w:25,s:82},{n:'No catalysts',w:20,s:72},{n:'Edge',w:20,s:85}]},
+  {id:'aapl-190',    name:'AAPL',    label:'AAPL — YES $190 EOW',       cat:'stocks',      emoji:'🍎',side:'yes',strike:'$190', series:'KXAAPL',    kp:45,fv:58,edge:13,conf:68,rating:'BUY',        pct:7, bl:38,tp:55,sl:24,
+   thesis:'Services revenue moat. Technical support at $190.',
+   math:'Buy Limit: 38¢\nFair Value: 58¢\nTake Profit: 55¢ (45% ROI)\nStop: 24¢\nROI at expiry: 163%',
+   factors:[{n:'Services moat',w:35,s:72},{n:'Technical support',w:30,s:68},{n:'Relative strength',w:35,s:65}]},
+  {id:'tsla-250',    name:'TSLA',    label:'TSLA — NO $250 EOW',        cat:'stocks',      emoji:'⚡',side:'no', strike:'$250', series:'KXTSLA',    kp:38,fv:22,edge:16,conf:74,rating:'BUY',        pct:7, bl:32,tp:18,sl:48,
+   thesis:'Brand risk. EV demand slowdown. Margin compression. Short the weak hand.',
+   math:'YES: 38¢ → NO: 62¢\nNO fair: 78¢\nBuy limit (YES): 32¢\nTake profit: 18¢\nStop: 48¢',
+   factors:[{n:'Brand risk',w:30,s:78},{n:'EV slowdown',w:25,s:72},{n:'Margin compression',w:25,s:75},{n:'Technical breakdown',w:20,s:70}]},
+];
+const SIG_MAP = Object.fromEntries(SIGNALS.map(s=>[s.id,s]));
+
+// ── HELPERS ────────────────────────────────────────────────────────────────
+const E = {
+  conf(f){const tw=f.reduce((s,x)=>s+x.w,0);return Math.round(f.reduce((s,x)=>s+(x.s*x.w/100),0)/tw*100)},
+  roi(p){return((100-p)/p*100).toFixed(1)},
+  size(cash,pct,p){const n=cash*pct/100;return{n:n.toFixed(2),c:Math.min(100,Math.floor(n/(p/100)))}},
+  rc(r){return r==='STRONG BUY'?'r-sb':r==='BUY'?'r-b':'r-h'},
+  rl(r){return r==='STRONG BUY'?'⬆ STRONG BUY':r==='BUY'?'↑ BUY':'◆ HOLD'},
+  cc(c){return c>=80?'var(--sb)':c>=65?'var(--buy)':c>=50?'var(--hold)':'var(--sell)'}
+};
+
+// ── BOT API ────────────────────────────────────────────────────────────────
+async function botGet(path){
+  if(!BOT_URL) throw new Error('No bot URL');
+  const r = await fetch(BOT_URL+path);
+  if(!r.ok) throw new Error(`Bot ${r.status}`);
+  return r.json();
+}
+async function botPost(path, body={}){
+  if(!BOT_URL) throw new Error('No bot URL');
+  const r = await fetch(BOT_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error(e.detail||`Bot ${r.status}`); }
+  return r.json();
+}
+async function botDel(path){
+  if(!BOT_URL) throw new Error('No bot URL');
+  const r = await fetch(BOT_URL+path,{method:'DELETE'});
+  if(!r.ok) throw new Error(`Bot ${r.status}`);
+  return r.json();
+}
+
+async function syncBotState(){
+  if(!BOT_URL){ setBotStatus('no-bot'); showConnectPrompt(true); return; }
+  try {
+    const s = await botGet('/status');
+    BOT_STATE = s;
+    // Update UI
+    const fmt=v=>'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+    document.getElementById('top-cash').textContent = fmt(s.cash||0);
+    document.getElementById('d-cash').textContent = fmt(s.cash||0);
+    document.getElementById('d-active').textContent = (s.active_count||0)+(s.armed_count>0?` (+${s.armed_count} queued)`:'');
+    document.getElementById('d-bot-status').textContent = s.bot_status||'idle';
+    if(s.last_poll){
+      const ago = Math.round((Date.now()-new Date(s.last_poll).getTime())/1000);
+      document.getElementById('d-poll').textContent = ago<60?`${ago}s ago`:`${Math.round(ago/60)}m ago`;
+    }
+    setBotStatus(s.bot_status==='polling'?'polling':'live', `Bot live · ${s.active_count} active · polling every ${s.poll_interval}s`);
+    showConnectPrompt(false);
+    renderAll();
+  } catch(e) {
+    setBotStatus('error',`Bot unreachable: ${e.message}`);
+    showConnectPrompt(true);
+  }
+}
+
+function setBotStatus(status, msg){
+  const bar=document.getElementById('bot-bar');
+  const txt=document.getElementById('bot-bar-txt');
+  const dot=document.getElementById('bot-dot');
+  const stat=document.getElementById('bot-stat');
+  const map={
+    live:    {bar:'bot-bar live',   dot:'#00ff88', stat:'Live',      msg:msg||'Bot connected'},
+    polling: {bar:'bot-bar live',   dot:'#00ff88', stat:'Polling…',  msg:msg||'Bot polling…'},
+    idle:    {bar:'bot-bar idle',   dot:'#38bdf8', stat:'Idle',      msg:msg||'Bot idle'},
+    error:   {bar:'bot-bar error',  dot:'#f87171', stat:'Error',     msg:msg||'Bot error'},
+    'no-bot':{bar:'bot-bar no-bot', dot:'#fbbf24', stat:'No Bot',   msg:msg||'Bot not connected — see ⚙ Setup'},
+  };
+  const m=map[status]||map['no-bot'];
+  bar.className=m.bar; txt.textContent=m.msg; dot.style.background=m.dot; stat.textContent=m.stat;
+}
+
+function showConnectPrompt(show){
+  document.getElementById('bot-connect-prompt').style.display=show?'block':'none';
+}
+
+// ── TABLE BUILDER ──────────────────────────────────────────────────────────
+function buildTable(sigs){
+  if(!sigs.length) return '<div class="empty">No signals</div>';
+  const rows = sigs.map(s=>{
+    const sz  = E.size(BOT_STATE.cash||1000, s.pct, s.kp);
+    const cc  = E.cc(s.conf);
+    const isActive  = BOT_STATE.active&&BOT_STATE.active[s.id];
+    const isArmed   = BOT_STATE.armed&&BOT_STATE.armed[s.id];
+    const btnClass  = isActive?'live':isArmed?'armed':'idle';
+    const btnTxt    = isActive?'⚡ Live':isArmed?'⏳ Queued':'Arm Bot';
+    const tgts = s.pct>0?`<div class="targets">
+      <div class="tgt"><span class="tgt-l">BUY</span><span class="num" style="color:var(--sb)">${s.bl}¢</span></div>
+      <div class="tgt"><span class="tgt-l">TP</span><span class="num" style="color:var(--sell)">${s.tp}¢</span></div>
+      <div class="tgt"><span class="tgt-l">SL</span><span class="num" style="color:var(--hold)">${s.sl}¢</span></div>
+    </div>`:'<span style="color:var(--muted);font-size:10px">—</span>';
+    return `<tr>
+      <td><span style="font-size:13px;margin-right:5px">${s.emoji}</span><strong>${s.name}</strong><br><span style="font-size:10px;color:var(--muted)">${s.side.toUpperCase()} ${s.strike}</span></td>
+      <td><span class="rt ${E.rc(s.rating)}">${E.rl(s.rating)}</span></td>
+      <td><div class="cb"><div class="cb-track"><div class="cb-fill" style="width:${s.conf}%;background:${cc}"></div></div><div class="cb-val" style="color:${cc}">${s.conf}%</div></div></td>
+      <td><span class="num" style="color:${s.edge>=8?'var(--sb)':'var(--muted)'}">+${s.edge}¢</span></td>
+      <td class="num">${s.kp}¢</td>
+      <td class="num" style="color:var(--acc)">${s.fv}¢</td>
+      <td>${tgts}</td>
+      <td class="num" style="color:var(--acc)">${s.pct>0?s.pct+'%':'—'}</td>
+      <td class="num">${s.pct>0?'$'+sz.n:'—'}</td>
+      <td class="num" style="color:var(--muted)">${sz.c>0?sz.c+' cts':'—'}</td>
+      <td><div class="act-btns">
+        <button class="info-btn" onclick="showInfo('${s.id}')">?</button>
+        ${s.pct>0?`<button class="arm-btn ${btnClass}" onclick="handleArm('${s.id}')">${btnTxt}</button>`:''}
+        ${isActive?`<button class="arm-btn idle" onclick="closeActive('${s.id}')">Close</button>`:''}
+      </div></td>
+    </tr>`;
+  }).join('');
+  return `<div class="tw"><table>
+    <thead><tr><th>Market</th><th>Rating</th><th>Confidence</th><th>Edge</th><th>Kalshi</th><th>Fair Val</th><th>BUY / TP / SL</th><th>% Alloc</th><th>$ Nominal</th><th>Contracts</th><th>Bot</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div>`;
+}
+
+function renderAll(){
+  ['crypto','forex','commodities','sports','stocks'].forEach(cat=>{
+    const el=document.getElementById(cat+'-table');
+    if(el) el.innerHTML=buildTable(SIGNALS.filter(s=>s.cat===cat));
+  });
+  const buys=SIGNALS.filter(s=>s.rating==='STRONG BUY'||s.rating==='BUY');
+  document.getElementById('dash-table').innerHTML=buildTable(buys);
+  document.getElementById('c-sb').textContent=SIGNALS.filter(s=>s.rating==='STRONG BUY').length;
+  document.getElementById('c-b').textContent=SIGNALS.filter(s=>s.rating==='BUY').length;
+  document.getElementById('c-h').textContent=SIGNALS.filter(s=>s.rating==='HOLD').length;
+  document.getElementById('sum-sub').textContent=`${SIGNALS.length} contracts analyzed · ${new Date().toLocaleTimeString()}`;
+  const top=buys.sort((a,b)=>b.conf-a.conf).slice(0,6);
+  document.getElementById('top-cards').innerHTML=top.map(s=>{
+    const sz=E.size(BOT_STATE.cash||1000,s.pct,s.kp);
+    const isLive=BOT_STATE.active&&BOT_STATE.active[s.id];
+    return `<div class="tc ${s.rating==='STRONG BUY'?'sb':'b'}" onclick="showInfo('${s.id}')" style="${isLive?'border-color:var(--sb)':''}">
+      <div style="width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;background:rgba(0,255,136,.07);flex-shrink:0">${s.emoji}</div>
+      <div style="flex:1;min-width:0"><div class="tc-name">${s.name} ${isLive?'<span style="color:var(--sb);font-size:10px">⚡ Live</span>':''}</div><div class="tc-meta">${s.side.toUpperCase()} ${s.strike} · ${s.bl}¢ trap</div></div>
+      <div style="text-align:right;flex-shrink:0"><div class="rt ${E.rc(s.rating)}" style="font-size:9px;padding:2px 6px;margin-bottom:3px">${E.rl(s.rating)}</div><div style="font-size:10px;color:var(--muted)">${s.conf}% · $${sz.n}</div></div>
+    </div>`;
+  }).join('');
+}
+
+function filter(cat, rating, btn){
+  btn.closest('.ftabs').querySelectorAll('.ftab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  let sigs=SIGNALS.filter(s=>s.cat===cat);
+  if(rating!=='all') sigs=sigs.filter(s=>s.rating===rating);
+  document.getElementById(cat+'-table').innerHTML=buildTable(sigs);
+}
+
+// ── ARM SIGNAL ─────────────────────────────────────────────────────────────
+async function handleArm(sigId){
+  const sig=SIG_MAP[sigId];
+  if(!sig) return;
+  if(!BOT_URL){ toast('Connect bot first — ⚙ Setup','error'); return; }
+  if(BOT_STATE.active&&BOT_STATE.active[sigId]){ toast('Already an active trade — close first','warn'); return; }
+  if(BOT_STATE.armed&&BOT_STATE.armed[sigId]){
+    // Disarm
+    try { await botPost('/disarm',{sig_id:sigId}); toast(`${sig.name} removed from queue`,'info'); await syncBotState(); }
+    catch(e){ toast('Disarm failed: '+e.message,'error'); }
+    return;
+  }
+  // Show confirm modal
+  const sz=E.size(BOT_STATE.cash||1000,sig.pct,sig.bl);
+  const roi=E.roi(sig.bl);
+  const roiColor=parseFloat(roi)>=80?'var(--sb)':parseFloat(roi)>=50?'var(--hold)':'var(--sell)';
+  document.getElementById('confirm-content').innerHTML=`
+    <div class="alert ai" style="font-size:11px;margin-bottom:12px">🤖 The bot will find the weekly ticker automatically, place a limit order at ${sig.bl}¢, then monitor 24/7 and auto-sell at TP or SL — even with your browser closed.</div>
+    <div style="display:flex;flex-direction:column">
+      <div class="cr"><span style="color:var(--muted)">Signal</span><span>${sig.label}</span></div>
+      <div class="cr"><span style="color:var(--muted)">Side</span><span class="rt ${sig.side==='yes'?'r-b':'r-h'}">${sig.side.toUpperCase()}</span></div>
+      <div class="cr"><span style="color:var(--muted)">Buy Limit</span><span class="num" style="color:var(--sb)">${sig.bl}¢ (limit order — waits for fill)</span></div>
+      <div class="cr"><span style="color:var(--muted)">ROI at entry</span><span class="num" style="color:${roiColor}">${roi}%</span></div>
+      <div class="cr"><span style="color:var(--muted)">Take Profit 🤖</span><span class="num" style="color:var(--sb)">${sig.tp}¢</span></div>
+      <div class="cr"><span style="color:var(--muted)">Stop Loss 🤖</span><span class="num" style="color:var(--sell)">${sig.sl}¢</span></div>
+      <div class="cr"><span>Total Exposure</span><span class="num" style="color:var(--sb)">$${sz.n} · ${sz.c} contracts</span></div>
+    </div>
+    <div class="btn2" style="margin-top:14px">
+      <button class="btn btn-ghost" onclick="closeModal('confirm-modal')">Cancel</button>
+      <button class="btn btn-g" onclick="doArm('${sigId}')">Send to Bot →</button>
+    </div>`;
+  openModal('confirm-modal');
+}
+
+async function doArm(sigId){
+  closeModal('confirm-modal');
+  try {
+    await botPost('/arm-and-execute',{sig_id:sigId});
+    toast(`Signal sent to bot — executing now`,'success');
+    await syncBotState();
+  } catch(e){ toast('Bot error: '+e.message,'error'); }
+}
+
+async function closeActive(sigId){
+  if(!confirm('Close this position now at market price?')) return;
+  try {
+    await botDel(`/active/${sigId}`);
+    toast('Position closed','success');
+    await syncBotState();
+  } catch(e){ toast('Close failed: '+e.message,'error'); }
+}
+
+// ── INFO MODAL ─────────────────────────────────────────────────────────────
+function showInfo(id){
+  const s=SIG_MAP[id];if(!s)return;
+  const sz=E.size(BOT_STATE.cash||1000,s.pct,s.kp);
+  const roi=E.roi(s.bl||s.kp);
+  const fRows=s.factors.map(f=>`<div class="factor-row"><span style="color:var(--dim)">${f.n} <span style="color:var(--muted)">(${f.w}%)</span></span><div class="cb" style="gap:5px"><div class="cb-track" style="min-width:60px"><div class="cb-fill" style="width:${f.s}%;background:${E.cc(f.s)}"></div></div><span class="cb-val" style="color:${E.cc(f.s)};font-size:10px">${f.s}</span></div></div>`).join('');
+  document.getElementById('info-content').innerHTML=`
+    <h2>${s.emoji} ${s.label}</h2>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+      <span class="rt ${E.rc(s.rating)}">${E.rl(s.rating)}</span>
+      <span style="font-size:11px;color:var(--muted);padding:3px 9px;background:var(--bg3);border-radius:5px">Confidence: ${s.conf}%</span>
+      <span style="font-size:11px;color:var(--sb);padding:3px 9px;background:var(--bg3);border-radius:5px;font-family:var(--mono)">Edge: +${s.edge}¢</span>
+    </div>
+    <h3>Thesis</h3><p>${s.thesis}</p>
+    <h3>Entry / Exit Targets (enforced by bot)</h3>
+    <div class="math-box">${s.math}</div>
+    <h3>Factor Scoring</h3>${fRows}
+    <h3>Position Sizing</h3>
+    <div class="math-box">Warchest:   $${(BOT_STATE.cash||1000).toFixed(2)}\nAllocation: ${s.pct}%\nNominal:    $${sz.n}\nEntry:      ${s.bl}¢ per contract\nContracts:  ${sz.c} cts\nROI if win: ${roi}%</div>
+    ${s.pct>0?`<button class="btn btn-g btn-block" style="margin-top:10px" onclick="closeModal('info-modal');handleArm('${s.id}')">Send to Bot →</button>`:''}`;
+  openModal('info-modal');
+}
+
+// ── POSITIONS & ORDERS ─────────────────────────────────────────────────────
+async function loadPositions(){
+  const wrap=document.getElementById('pos-wrap');
+  wrap.innerHTML='<div class="empty"><span class="spinner"></span></div>';
+  if(!BOT_URL){wrap.innerHTML='<div class="empty">Connect bot first — ⚙ Setup</div>';return}
+  try {
+    const d=await botGet('/portfolio');
+    const items=d.positions||[];
+    const active=BOT_STATE.active||{};
+    if(!items.length){wrap.innerHTML='<div class="empty">No open positions</div>';return}
+    const rows=items.map(p=>{
+      const at=Object.values(active).find(a=>a.ticker===p.ticker);
+      const badge=at?`<span style="color:var(--sb);font-size:10px;font-family:var(--mono);margin-left:6px">TP:${at.tp}¢ SL:${at.sl}¢ 🤖</span>`:'';
+      const pnl=parseFloat(p.realized_pnl||0);
+      return`<tr><td>${p.ticker||'—'}${badge}</td><td><span class="rt ${p.position>0?'r-b':'r-h'}">${p.position>0?'LONG':'SHORT'}</span></td><td class="num">${Math.abs(p.position)||'—'}</td><td class="num">${p.market_exposure_dollars?'$'+parseFloat(p.market_exposure_dollars).toFixed(2):'—'}</td><td class="num" style="color:${pnl>=0?'var(--sb)':'var(--sell)'}">${p.realized_pnl!=null?(pnl>=0?'+':'')+('$'+pnl.toFixed(2)):'—'}</td></tr>`;
+    }).join('');
+    wrap.innerHTML=`<table><thead><tr><th>Ticker</th><th>Side</th><th>Qty</th><th>Exposure</th><th>P&L</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }catch(e){wrap.innerHTML=`<div class="empty" style="color:var(--sell)">${e.message}</div>`}
+}
+
+async function loadOrders(){
+  const wrap=document.getElementById('ord-wrap');
+  wrap.innerHTML='<div class="empty"><span class="spinner"></span></div>';
+  if(!BOT_URL){wrap.innerHTML='<div class="empty">Connect bot first</div>';return}
+  try {
+    const d=await botGet('/orders');
+    const items=d.orders||[];
+    if(!items.length){wrap.innerHTML='<div class="empty">No open orders</div>';return}
+    const rows=items.map(o=>`<tr>
+      <td class="num" style="font-size:10px">${(o.order_id||'—').slice(0,14)}…</td>
+      <td>${o.ticker||'—'}</td>
+      <td><span class="rt ${o.side==='yes'?'r-b':'r-h'}">${(o.side||'—').toUpperCase()}</span></td>
+      <td class="num">${o.yes_price_dollars?(parseFloat(o.yes_price_dollars)*100).toFixed(0)+'¢':o.no_price_dollars?(parseFloat(o.no_price_dollars)*100).toFixed(0)+'¢':'—'}</td>
+      <td class="num">${o.count||'—'}</td>
+      <td><span class="rt r-h">${o.status||'resting'}</span></td>
+      <td><button class="arm-btn idle" onclick="cancelOrd('${o.order_id}')">Cancel</button></td>
+    </tr>`).join('');
+    wrap.innerHTML=`<table><thead><tr><th>ID</th><th>Ticker</th><th>Side</th><th>Price</th><th>Qty</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  }catch(e){wrap.innerHTML=`<div class="empty" style="color:var(--sell)">${e.message}</div>`}
+}
+
+async function cancelOrd(id){
+  if(!confirm('Cancel order '+id+'?')) return;
+  try{await botDel('/orders/'+id);toast('Cancelled','success');loadOrders();}
+  catch(e){toast('Cancel failed: '+e.message,'error')}
+}
+
+// ── BOT LOG ────────────────────────────────────────────────────────────────
+async function loadLog(){
+  const box=document.getElementById('log-box');
+  if(!BOT_URL){box.innerHTML='<div class="empty">Connect bot first</div>';return}
+  try {
+    const d=await botGet('/log?limit=100');
+    const entries=(d.log||[]).reverse();
+    if(!entries.length){box.innerHTML='<div class="empty">No log entries yet</div>';return}
+    box.innerHTML=entries.map(e=>`<div class="log-${e.level||'info'}">[${new Date(e.ts).toLocaleTimeString()}] ${e.msg}</div>`).join('');
+  }catch(e){box.innerHTML=`<div class="empty" style="color:var(--sell)">${e.message}</div>`}
+}
+
+// ── LIVE PRICES ────────────────────────────────────────────────────────────
+async function fetchPrices(){
+  try {
+    const [cg,fg]=await Promise.allSettled([fetch(CG),fetch(FG)]);
+    if(cg.status==='fulfilled'){
+      const d=await cg.value.json();
+      const f=v=>v?'$'+v.toLocaleString('en-US',{maximumFractionDigits:0}):'—';
+      document.getElementById('m-btc').textContent=f(d.bitcoin?.usd);
+      document.getElementById('m-eth').textContent=f(d.ethereum?.usd);
+      document.getElementById('m-sol').textContent=f(d.solana?.usd);
+    }
+    if(fg.status==='fulfilled'){
+      const d=await fg.value.json();const x=d.data?.[0];
+      if(x){const el=document.getElementById('m-fg');el.textContent=`${x.value} — ${x.value_classification}`;el.style.color=parseInt(x.value)<=20?'var(--sell)':parseInt(x.value)<=40?'var(--hold)':'var(--buy)'}
+    }
+  }catch(e){}
+}
+
+// ── SETUP ──────────────────────────────────────────────────────────────────
+function saveBotUrl(){
+  const url=(document.getElementById('quick-bot-url')||document.getElementById('s-bot-url')).value.trim().replace(/\/$/,'');
+  if(!url){toast('Enter a URL first','warn');return}
+  BOT_URL=url;localStorage.setItem('bot_url',url);
+  document.getElementById('bot-conn-status') && (document.getElementById('bot-conn-status').innerHTML='<div class="alert ai">Testing connection…</div>');
+  toast('Connecting to bot…');
+  syncBotState().then(()=>{
+    if(document.getElementById('bot-conn-status'))
+      document.getElementById('bot-conn-status').innerHTML=BOT_URL?'<div class="alert ag">✓ Bot connected</div>':'<div class="alert ar">✗ Could not connect</div>';
+  });
+}
+
+async function sendKeyToBot(){
+  const key=document.getElementById('s-keyid').value.trim();
+  if(!key){toast('Enter a key ID first','warn');return}
+  if(!BOT_URL){toast('Connect bot URL first','error');return}
+  try {
+    await botPost('/config/key',{key_id:key});
+    document.getElementById('key-status').innerHTML='<div class="alert ag">✓ Key sent to bot — it will test on next poll</div>';
+    toast('Key sent to bot','success');
+  } catch(e){ document.getElementById('key-status').innerHTML=`<div class="alert ar">✗ Failed: ${e.message}</div>`; }
+}
+
+// ── NAV ────────────────────────────────────────────────────────────────────
+function showTab(tab,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+  if(btn)btn.classList.add('active');
+  if(tab==='positions')loadPositions();
+  if(tab==='orders')loadOrders();
+  if(tab==='log')loadLog();
+  if(tab==='setup'){
+    const su=document.getElementById('s-bot-url');if(su)su.value=BOT_URL||'';
+  }
+}
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id,e){if(!e||e.target===document.getElementById(id))document.getElementById(id).classList.remove('open')}
+function toast(msg,type='info'){
+  const t=document.getElementById('toast');t.textContent=msg;
+  const c={success:'rgba(0,255,136,.4)',error:'rgba(248,113,113,.4)',warn:'rgba(251,191,36,.3)',info:'rgba(56,189,248,.3)'};
+  t.style.borderColor=c[type]||c.info;t.classList.add('show');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),3200);
+}
+function refreshAll(){syncBotState();fetchPrices();}
+
+// ── INIT ───────────────────────────────────────────────────────────────────
+renderAll();
+fetchPrices();
+syncBotState();
+setInterval(syncBotState,15000);  // sync every 15s
+setInterval(fetchPrices,5*60*1000);
+</script>
+</body>
+</html>
